@@ -1,39 +1,109 @@
-This is a Kotlin Multiplatform project targeting Android, iOS.
+# Firebase AI Logic in KMP
 
-* [/composeApp](./composeApp/src) is for code that will be shared across your Compose Multiplatform applications.
-  It contains several subfolders:
-  - [commonMain](./composeApp/src/commonMain/kotlin) is for code that’s common for all targets.
-  - Other folders are for Kotlin code that will be compiled for only the platform indicated in the folder name.
-    For example, if you want to use Apple’s CoreCrypto for the iOS part of your Kotlin app,
-    the [iosMain](./composeApp/src/iosMain/kotlin) folder would be the right place for such calls.
-    Similarly, if you want to edit the Desktop (JVM) specific part, the [jvmMain](./composeApp/src/jvmMain/kotlin)
-    folder is the appropriate location.
+A production-oriented **Kotlin Multiplatform** example that integrates **Firebase AI Logic** on Android and iOS through a shared Clean Architecture core.
 
-* [/iosApp](./iosApp/iosApp) contains iOS applications. Even if you’re sharing your UI with Compose Multiplatform,
-  you need this entry point for your iOS app. This is also where you should add SwiftUI code for your project.
+This project demonstrates a practical strategy for Firebase services that do not provide an official KMP SDK: keep business logic in `commonMain` and delegate SDK calls to native platform bridges.
 
-* [/shared](./shared/src) is for the code that will be shared between all targets in the project.
-  The most important subfolder is [commonMain](./shared/src/commonMain/kotlin). If preferred, you
-  can add code to the platform-specific folders here too.
+## What This Project Shows
 
-### Build and Run Android Application
+- Wrapper Pattern + Dependency Injection (Koin)
+- Shared business logic in `commonMain`
+- Native Firebase AI Logic bridges for Android and iOS
+- Clean Architecture (`data`, `domain`, `presentation`)
+- MVI-style interaction (intents + immutable UI state)
 
-To build and run the development version of the Android app, use the run configuration from the run widget
-in your IDE’s toolbar or build it directly from the terminal:
-- on macOS/Linux
-  ```shell
-  ./gradlew :composeApp:assembleDebug
-  ```
-- on Windows
-  ```shell
-  .\gradlew.bat :composeApp:assembleDebug
-  ```
+## Why This Architecture
 
-### Build and Run iOS Application
+The shared layer depends on stable abstractions, while each platform owns the Firebase SDK implementation details.
 
-To build and run the development version of the iOS app, use the run configuration from the run widget
-in your IDE’s toolbar or open the [/iosApp](./iosApp) directory in Xcode and run it from there.
+This gives you:
 
----
+- Better testability of domain and presentation logic
+- Clear separation of concerns
+- Easier provider replacement in the future
+- Cleaner long-term maintenance as SDKs evolve
 
-Learn more about [Kotlin Multiplatform](https://www.jetbrains.com/help/kotlin-multiplatform-dev/get-started.html)…
+## Architecture
+
+### Layers
+
+- `presentation`
+  - Shared `FirebaseAiLogicViewModel`
+  - UI state + intents
+- `domain`
+  - `RunPromptUseCase`
+  - Repository interfaces
+- `data`
+  - Repository implementation
+  - Native bridge contract
+
+### Flow
+
+```text
+UI intent -> Shared ViewModel -> UseCase -> Repository -> Native Bridge -> Firebase AI Logic
+                                                              -> response -> UI state
+```
+
+## Project Structure
+
+```text
+shared/
+  src/commonMain/kotlin/com/alikindoi/firebase/ailogic/
+    data/
+    domain/
+    presentation/
+    di/
+    SharedApp.kt
+    FirebaseAiLogicConfig.kt
+    SharedViewModelProvider.kt
+
+composeApp/
+  src/androidMain/kotlin/com/alikindoi/firebase/ailogic/
+    bridge/FirebaseAiLogicServiceImpl.kt
+
+iosApp/
+  iosApp/
+    FirebaseAiLogicServiceImpl.swift
+    KMPObservableViewModel.swift
+    ContentView.swift
+    iOSApp.swift
+```
+
+## Shared Model Configuration
+
+Model selection is centralized in:
+
+- `shared/src/commonMain/kotlin/com/alikindoi/firebase/ailogic/FirebaseAiLogicConfig.kt`
+
+Change `modelName` once and both Android + iOS use the same model.
+
+## Firebase AI Logic Integration
+
+- Android bridge uses native Firebase AI Logic SDK in Kotlin.
+- iOS bridge uses native Firebase AI Logic SDK in Swift.
+- Shared code does not import platform Firebase SDK APIs directly.
+
+## Run the Project
+
+### 1. Firebase configuration
+
+Add your Firebase app config files:
+
+- Android: `composeApp/google-services.json`
+- iOS: `iosApp/iosApp/GoogleService-Info.plist`
+
+### 2. Build Android
+
+```bash
+./gradlew :composeApp:assembleDebug
+```
+
+### 3. Build shared iOS framework
+
+```bash
+./gradlew :shared:linkDebugFrameworkIosSimulatorArm64
+```
+
+### 4. Run iOS app
+
+Open `iosApp/iosApp.xcodeproj` in Xcode and run the `iosApp` scheme.

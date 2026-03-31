@@ -14,11 +14,12 @@ kotlin {
             jvmTarget.set(JvmTarget.JVM_11)
         }
     }
-    
+
     sourceSets {
         androidMain.dependencies {
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.androidx.activity.compose)
+            implementation(libs.koin.androidx.compose)
         }
         commonMain.dependencies {
             implementation(libs.compose.runtime)
@@ -29,6 +30,7 @@ kotlin {
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.androidx.lifecycle.viewmodelCompose)
             implementation(libs.androidx.lifecycle.runtimeCompose)
+            implementation(libs.koin.core)
             implementation(projects.shared)
         }
         commonTest.dependencies {
@@ -65,6 +67,18 @@ android {
 }
 
 dependencies {
+    add("androidMainImplementation", platform("com.google.firebase:firebase-bom:34.11.0"))
+    add("androidMainImplementation", "com.google.firebase:firebase-ai")
+
     debugImplementation(libs.compose.uiTooling)
 }
 
+val googleServicesPaths = listOf(
+    "google-services.json",
+    "src/debug/google-services.json",
+    "src/release/google-services.json",
+)
+
+if (googleServicesPaths.any { file(it).exists() }) {
+    apply(plugin = "com.google.gms.google-services")
+}

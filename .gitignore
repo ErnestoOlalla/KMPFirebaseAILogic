@@ -17,3 +17,20 @@ captures
 !*.xcworkspace/contents.xcworkspacedata
 **/xcshareddata/WorkspaceSettings.xcsettings
 node_modules/
+
+# Firebase local app config (never commit)
+composeApp/google-services.json
+iosApp/iosApp/GoogleService-Info.plist
+
+# Local secrets and signing material
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
+
+# macOS / Xcode user-specific files
+**/.DS_Store
+**/xcuserdata/
